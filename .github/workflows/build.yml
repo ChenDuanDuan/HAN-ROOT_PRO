@@ -17,23 +17,69 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Install Android SDK packages
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Accept licenses & install platforms
         run: |
-          SDK=/usr/local/lib/android/sdk
-          export ANDROID_HOME=$SDK
-          export ANDROID_SDK_ROOT=$SDK
-          export PATH=$SDK/cmdline-tools/latest/bin:$PATH
-          yes | sdkmanager --licenses > /dev/null || true
-          sdkmanager "platforms;android-35" "build-tools;35.0.0" "platform-tools"
+          yes | sdkmanager --licenses || true
+          sdkmanager "platforms;android-35" "build-tools;35.0.0" "platform-tools" "ndk;28.2.13676358"
 
       - name: Make gradlew executable
         run: chmod +x gradlew
 
-      - name: Build debug APK
-        env:
-          ANDROID_HOME: /usr/local/lib/android/sdk
-          ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
+      - name: Build debug APK (pass 1: get final classes.dex)
         run: ./gradlew assembleDebug --no-daemon --stacktrace
+
+      - name: Backfill native gate hashes from classes.dex
+        run: |
+          APK=$(ls app/build/outputs/apk/debug/*.apk | head -1)
+          echo "APK: $APK"
+          python3 - "$APK" <<'PY'
+          import zipfile, hashlib, zlib, sys, re
+          apk = sys.argv[1]
+          z = zipfile.ZipFile(apk)
+          dex = z.read('classes.dex')
+          sha = hashlib.sha256(dex).hexdigest()
+          crc = format(zlib.crc32(dex) & 0xffffffff, '08x')
+          print(f"DEX SHA256={sha} CRC32=0x{crc}")
+          hdr = 'app/src/main/cpp/gate_hashes.h'
+          s = open(hdr, encoding='utf-8').read()
+          s = re.sub(r'#define GATE_DEX_SHA256\s+"[0-9a-f]+"', f'#define GATE_DEX_SHA256  "{sha}"', s)
+          s = re.sub(r'#define GATE_DEX_CRC32\s+0x[0-9a-f]+u', f'#define GATE_DEX_CRC32   0x{crc}u', s)
+          open(hdr, 'w', encoding='utf-8').write(s)
+          print(open(hdr, encoding='utf-8').read())
+          PY
+
+      - name: Rebuild libnativegate.so with real hashes
+        run: |
+          NDK="${ANDROID_HOME}/ndk/28.2.13676358"
+          CC="${NDK}/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android26-clang++"
+          "$CC" -shared -fPIC -O2 -std=c++11 -static-libstdc++ \
+            -o app/src/main/jniLibs/arm64-v8a/libnativegate.so \
+            app/src/main/cpp/native_gate.cpp -lz
+          file app/src/main/jniLibs/arm64-v8a/libnativegate.so
+
+      - name: Build debug APK (pass 2: repackage with rebuilt .so)
+        run: ./gradlew assembleDebug --no-daemon --stacktrace
+
+      - name: Verify final DEX hash matches gate header
+        run: |
+          APK=$(ls app/build/outputs/apk/debug/*.apk | head -1)
+          python3 - "$APK" <<'PY'
+          import zipfile, hashlib, zlib, sys, re
+          apk = sys.argv[1]
+          z = zipfile.ZipFile(apk)
+          dex = z.read('classes.dex')
+          sha = hashlib.sha256(dex).hexdigest()
+          crc = format(zlib.crc32(dex) & 0xffffffff, '08x')
+          hdr = open('app/src/main/cpp/gate_hashes.h', encoding='utf-8').read()
+          m = re.search(r'GATE_DEX_SHA256\s+"([0-9a-f]+)"', hdr)
+          c = re.search(r'GATE_DEX_CRC32\s+0x([0-9a-f]+)u', hdr)
+          assert m and m.group(1) == sha, f"DEX SHA mismatch: {sha} != gate {m.group(1) if m else None}"
+          assert c and c.group(1) == crc, f"DEX CRC mismatch: {crc} != gate {c.group(1) if c else None}"
+          print("OK: final DEX hash matches gate header")
+          PY
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
