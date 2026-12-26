@@ -48,3 +48,16 @@
 - 本仓库仅用于个人在自有设备上的技术研究；请遵守当地法律与设备保修条款。
 - 本仓库遵循 Apache License 2.0，保留上游 [LICENSE](LICENSE) 与 [NOTICE.md](NOTICE.md)；
   上游的版权与许可声明保持不变。
+
+### 4. 运行注意事项（操作经验）
+
+- **模块卸载与软重启的顺序**：不要在 root 仍挂着、Zygisk Next / LSPosed 模块半失效时卸载模块并立刻软重启。
+  KernelSU 的模块删除标记在下次启动的 `post-fs-data` 阶段才生效，软重启会重跑该阶段，
+  「删除模块」与「重跑模块脚本」撞在同一窗口，容易让 system_server 启动判定失败，
+  rescue-party 把软重启抬成完整重启（`sys.powerctl=reboot,RescueParty`），late-load 的
+  KernelSU 内核模块随之丢失。要卸载模块，先完整重启回干净状态再卸，卸完再重新 root。
+- **X60 GT 的 Stage A 相位落盘**：X60 GT 上一旦 Stage A 命中后二次采样读回 `0x42` 哨兵，
+  隔离进程杀不掉会直接收口要求完整重启，内存里的重试计数会归零，导致每次开机都从同一
+  behind 档位（phase 0 = 512）开始。现在把 behind 相位落盘到
+  `/data/local/tmp/pwn_behind_phase`，下次开机第一轮扫描接着用下一档。
+  只换相位（behind 尺寸档位），不改任何内核参数值。
