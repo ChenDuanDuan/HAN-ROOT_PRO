@@ -898,7 +898,7 @@ done
                 KernelMode.KSU_510 ->
                     // 5.10 GKI 构建的 143204 参数不同（fair_sched_class / security_hook_heads / 5 个 cfi_jt），
                     // 按完整构建串分流，避免用错 slide 基准导致提权失败（stage A slide_ok=0）。
-                    // g240cf8782771 = AGI-AN00/X60 GT 5.10.252，符号地址整体偏移，单独标定。
+                    // g240cf8782771 = AGI-AN00 (5.10.252)，符号地址整体偏移，单独标定。
                     if (kernel.contains("g240cf8782771")) "pwn_stage_240cf"
                     else if (kernel.contains("g3f22bda13048")) "pwn_stage_510_g3f22bd"
                     // 【2026-12-25 ALT-AN00 实验】5.10.252 parrot g839eb53a56c3：12-23/12-25 共 24 组
@@ -1053,11 +1053,11 @@ done
             return "env REBIRTH_SCAN=1 REBIRTH_TIMING=1 " +
                 "REBIRTH_PREFILL_PLAIN=$p REBIRTH_GROOM_WAIT_MS=$g "
         }
-        // X60 GT (g240cf8782771)：behind=2048B 让 skb data 落 kmalloc-4k，
+        // AGI-AN00 (g240cf8782771)：behind=2048B 让 skb data 落 kmalloc-4k，
         // 而 io_ring_ctx(1728B) 在 kmalloc-2k，导致 Stage A 命中 rmem=0 后
         // MSG_PEEK 只读到自己的 'B' 哨兵。QUARANTINE 重试时轮换 behind 尺寸，
         // 优先 kmalloc-2k 同 cache 档位（512/1024B -> data ~1216/1728B）。
-        // 【2026-12-26】X60 GT 命中后二次采样失效时，隔离进程杀不掉会直接收口要求完整重启，
+        // 【2026-12-26】AGI-AN00 命中后二次采样失效时，隔离进程杀不掉会直接收口要求完整重启，
         // 而 quarantineRetries 随进程结束归零 → behind 相位永远停在 0（512）。
         // 把相位落盘到 /data/local/tmp/pwn_behind_phase，下次开机第一轮扫描接着用下一档，
         // 避免反复用同一档 behind 撞同一个 'B' 哨兵（只换相位，不改任何内核参数值）。
@@ -1220,8 +1220,8 @@ done
                         killPwn()
                         // QUARANTINE 后 payload 为保住危险 fd 会忽略 SIGTERM 并 pause()，
                         // pkill 杀不掉；若再启动第二个 pwn_stage 会叠出 2500+ io_uring 环
-                        // 与悬挂描述符双份占用，是 X60 GT 11:03 异常中断的诱因。
-                        // X60 GT 检测到隔离进程仍在则直接收口，要求完整重启清内核态。
+                        // 与悬挂描述符双份占用，是 11:03 异常中断的诱因。
+                        // AGI-AN00 检测到隔离进程仍在则直接收口，要求完整重启清内核态。
                         if (agi240Kernel &&
                             execSafe("pgrep -x pwn_stage | head -1").trim().isNotEmpty()
                         ) {
@@ -1263,7 +1263,7 @@ done
                     stageAReady = true
                     stageAReadyAt = System.currentTimeMillis()
                     // Stage A 一旦就绪，把总 deadline 顺延到覆盖完整 Stage B 独立预算：
-                    // X60 GT 实测 Stage A 3m21s 才命中，旧逻辑 Stage B 只跑了 40s 就被
+                    // AGI-AN00 实测 Stage A 3m21s 才命中，旧逻辑 Stage B 只跑了 40s 就被
                     // 4 分钟总超时杀掉（尽管独立预算是 180s）。
                     deadline = maxOf(deadline, stageAReadyAt + stageBBudgetMs + 15_000L)
                     onProgress("Stage A 已完成（root=1，cred/sqes/slide 已拿到），等待 Stage B 二次竞态…")
@@ -1363,7 +1363,7 @@ done
         // 已走立即 killPwn()，'0x4242...' 全 'B' 哨兵不再拖成 4/8 分钟超时。
         val extraTimeout = slowSoc || deviceInfo().kernel.contains("gd1cdcc28f0f7") ||
             alt839Kernel || agi240Kernel
-        // 【2026-12-26 AGI-AN00（X60 GT）】5 分钟超时在 X60 GT 上 15:22 实测跑完 3190 次
+        // 【2026-12-26 AGI-AN00】5 分钟超时在 AGI-AN00 上 15:22 实测跑完 3190 次
         // 竞态、门限命中 225 次仍未命中 Stage A；放宽到 8 分钟给满 5.10.252 更长的命中窗口。
         val exploitTimeoutMs = if (extraTimeout) 8 * 60 * 1000L else 4 * 60 * 1000L
         when {
@@ -1378,7 +1378,7 @@ done
                 exploitTimeoutMs, 25_000L, fatalOnMiss = true, stageBBudgetMs = 180_000L
             )
             agi240Kernel -> {
-                // 【2026-12-26】X60 GT 走持久化 behind 相位：与上一轮不同的档位开始扫描，
+                // 【2026-12-26】AGI-AN00 走持久化 behind 相位：与上一轮不同的档位开始扫描，
                 // 避免每开机都在同一 behind 档位撞同一个 'B' 哨兵；不改任何内核参数值。
                 val startPhase = readBehindPhase()
                 writeBehindPhase((startPhase + 1) % 6)
