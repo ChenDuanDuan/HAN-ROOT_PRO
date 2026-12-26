@@ -4,18 +4,18 @@
 
 - 上游项目：https://github.com/Origins-Eternity/HAN-Root
 - 上游许可：Apache License 2.0（见本仓库 [LICENSE](LICENSE)）
-- 本仓库：https://github.com/ChenDuanDuan/X60GT-dedicated
+- 本仓库：https://github.com/ChenDuanDuan/HAN-ROOT_PRO
 - 维护者：ChenDuanDuan（个人自用构建，非上游作者）
 
 依据 Apache License 2.0 第 4(b) 条，所有对本仓库代码的修改、增补或删除均在此说明。
 
 ## 修改内容
 
-### 1. 面向荣耀 X60 GT（AGI-AN00）的流程调整
+### 1. 提权流程调整
 
 - `app/src/main/java/com/sunday/hanroot/RootEngine.kt`
   - 提权超时由 5 分钟调整为 8 分钟（`extraTimeout` 分支，其余设备保持 4 分钟），
-    针对 AGI-AN00 在 5 分钟内常只走到扫描中段、纯超时的情况。
+    针对部分设备 5 分钟内常只走到扫描中段、纯超时的情况。
 - `app/src/main/java/com/sunday/hanroot/MainActivity.kt`
   - 区分「提权超时」与真正的失败：仅超时（未硬重启、内核未被污染）时不写入
     失败锁存（`setFlowFailed()`），允许用户直接再次点击重试；其他失败行为不变。
