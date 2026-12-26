@@ -28,7 +28,7 @@ jobs:
       - name: Make gradlew executable
         run: chmod +x gradlew
 
-      - name: Build debug APK (pass 1: get final classes.dex)
+      - name: Build debug APK (pass 1 - get final classes.dex)
         run: ./gradlew assembleDebug --no-daemon --stacktrace
 
       - name: Backfill native gate hashes from classes.dex
@@ -60,7 +60,7 @@ jobs:
             app/src/main/cpp/native_gate.cpp -lz
           file app/src/main/jniLibs/arm64-v8a/libnativegate.so
 
-      - name: Build debug APK (pass 2: repackage with rebuilt .so)
+      - name: Build debug APK (pass 2 - repackage with rebuilt .so)
         run: ./gradlew assembleDebug --no-daemon --stacktrace
 
       - name: Verify final DEX hash matches gate header
