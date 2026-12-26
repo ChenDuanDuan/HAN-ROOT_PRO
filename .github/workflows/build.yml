@@ -26,6 +26,30 @@ jobs:
           yes | sdkmanager --licenses > /dev/null || true
           sdkmanager "platforms;android-35" "build-tools;35.0.0" "platform-tools" "ndk;28.2.13676358"
 
+      - name: Generate self-sign keystore and backfill GATE_CERT_SHA256
+        run: |
+          keytool -genkeypair -v -keystore "$RUNNER_TEMP/hanroot-self.jks" \
+            -alias hanroot -keyalg RSA -keysize 2048 -validity 10000 \
+            -storepass hanroot123456 -keypass hanroot123456 \
+            -dname "CN=HANRoot Self, O=HANRoot, C=CN"
+          cat > keystore.properties <<EOF
+          storeFile=$RUNNER_TEMP/hanroot-self.jks
+          storePassword=hanroot123456
+          keyAlias=hanroot
+          keyPassword=hanroot123456
+          EOF
+          CERT=$("$JAVA_HOME/bin/keytool" -list -v -keystore "$RUNNER_TEMP/hanroot-self.jks" -storepass hanroot123456 | sed -n 's/.*SHA256: *//p' | head -1 | tr -d ':' | tr 'A-Z' 'a-z')
+          echo "CERT SHA256=$CERT"
+          python3 - "$CERT" <<'PY2'
+          import sys, re
+          cert = sys.argv[1]
+          p = 'app/src/main/cpp/gate_hashes.h'
+          s = open(p, encoding='utf-8').read()
+          s = re.sub(r'#define GATE_CERT_SHA256 "[0-9a-f]+"', f'#define GATE_CERT_SHA256 "{cert}"', s)
+          open(p, 'w', encoding='utf-8').write(s)
+          print(open(p, encoding='utf-8').read())
+          PY2
+
       - name: Make gradlew executable
         run: chmod +x gradlew
 
