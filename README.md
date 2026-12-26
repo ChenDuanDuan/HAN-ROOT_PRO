@@ -1,3 +1,5 @@
+> **非官方修改版** · 本仓库是 [Origins-Eternity/HAN-Root](https://github.com/Origins-Eternity/HAN-Root) 的衍生构建（面向荣耀 X60 GT / AGI-AN00），遵循 Apache License 2.0。修改内容见 [MODIFICATIONS.md](MODIFICATIONS.md)，与上游作者无关联。
+
 # HAN Root
 
 一键在 5.15.194 / 5.15.180 / 5.10 内核的荣耀设备上取得临时 Root 并加载 KernelSU 的 Android 工具。已在 MAG-AN00（荣耀 90 GT）、同内核 Magic5 系列、Magic VS3、荣耀 100 / 200 系列，以及 MAA-AN00（荣耀 100，5.15.180）上验证可用。
