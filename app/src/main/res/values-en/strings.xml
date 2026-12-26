@@ -197,6 +197,9 @@ ko is a GPL-2.0 derivative; binaries are not distributed here. For research only
     <string name="free_notice_ok">Got it</string>
     <string name="free_notice_no_more">Don\'t show again</string>
 
+    <!-- Author contact -->
+    <string name="author_contact">Author QQ: 3169801752 · QQ group: 1141710935</string>
+
     <string name="toast_log_copied">Log copied</string>
     <string name="log_share_subject">HAN Root log</string>
     <string name="log_share_fail">Share failed</string>

@@ -213,9 +213,12 @@ ko 为 GPL-2.0 衍生作品，本工具不单独分发二进制。仅供技术�
     <!-- X60GT 专业版声明（启动弹窗） -->
     <string name="x60gt_dialog_title">X60GT 专业版</string>
     <string name="x60gt_dialog_subtitle">X60GT 专属优化 · 非官方修改版</string>
-    <string name="x60gt_dialog_content">本 App 为面向 Honor X60 GT（AGI-AN00 / 内核 5.10.252）的 X60GT 专业版，基于开源项目 HAN Root（Origins-Eternity/HAN-Root，Apache-2.0）深度定制：\n\n· 专属 CPU 组合扫描与 Stage B 预算优化\n· 崩溃组合记忆：自动避开已触发重启的组合\n· 红色停止按钮与风险警告\n\n本版本非官方发布，未经原作者背书，仅用于本机测试与学习。请自行评估风险，因使用本工具造成的一切后果由使用者自负。\n\n如喜欢本项目，请前往 GitHub 支持原作者。</string>
+    <string name="x60gt_dialog_content">本 App 为面向 Honor X60 GT（AGI-AN00 / 内核 5.10.252）的 X60GT 专业版，基于开源项目 HAN Root（Origins-Eternity/HAN-Root，Apache-2.0）深度定制：\n\n· 专属 CPU 组合扫描与 Stage B 预算优化\n· 崩溃组合记忆：自动避开已触发重启的组合\n· 红色停止按钮与风险警告\n\n本版本非官方发布，未经原作者背书，仅用于本机测试与学习。请自行评估风险，因使用本工具造成的一切后果由使用者自负。\n\n如喜欢本项目，请前往 GitHub 支持原作者。\n\n· 本版本作者 QQ：3169801752\n· QQ 群：1141710935</string>
     <string name="x60gt_dialog_ok">我已了解，继续使用</string>
     <string name="x60gt_dialog_no_more">不再提示</string>
+
+    <!-- 作者联系方式：主界面常驻展示 -->
+    <string name="author_contact">作者 QQ：3169801752 · QQ 群：1141710935</string>
 
     <!-- 提示 -->
     <string name="toast_log_copied">日志已复制</string>
