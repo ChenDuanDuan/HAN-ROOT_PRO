@@ -20,6 +20,26 @@ import java.nio.ByteOrder
  *  - 流程：等待负载回落 -> pwn_stage 提权 -> dump kallsyms -> ko_patch -> insmod -> 授权。
  */
 object RootEngine {
+    /** 【2026-12-26】手动停止：用户点「停止提权」时置位，提权轮询/等待开机稳定循环里检查并抛出。 */
+    @Volatile
+    private var stopRequested = false
+
+    fun requestStop() {
+        stopRequested = true
+    }
+
+    fun clearStop() {
+        stopRequested = false
+    }
+
+    fun isStopRequested(): Boolean = stopRequested
+
+    /** 停止信号统一用这个文案，MainActivity 据此识别「用户主动停止」不写失败锁。 */
+    const val STOPPED_REASON = "已手动停止提权"
+
+    private fun throwIfStopped() {
+        if (stopRequested) throw IllegalStateException(STOPPED_REASON)
+    }
 
     private const val TAG = "RootEngine"
     private const val DEV = "/data/local/tmp"
@@ -931,7 +951,7 @@ done
         // 先清掉上一轮残留进程，避免 cp 到正在执行的二进制时报 Text file busy
         // 同时删除陈旧的 KASLR/标记文件：重启后 KASLR 重新随机化，旧 slide 会导致
         // pwn_stage stage2 写错内核地址触发 panic，必须每次从干净状态开始
-        exec("pkill -x pwn_stage 2>/dev/null; pkill -x root_payload 2>/dev/null; rm -f $DEV/SLIDE_FLAG $DEV/ROOTED_FLAG $DEV/pwn_auto.log; sleep 0.2")
+        exec("pkill -x pwn_stage 2>/dev/null; pkill -x root_payload 2>/dev/null; rm -f $DEV/SLIDE_FLAG $DEV/ROOTED_FLAG $DEV/pwn_auto.log $DEV/pwn_crash_combo; sleep 0.2")
         val list = context.assets.list("bin") ?: emptyArray()
         for (name in list) {
             val publicFile = java.io.File(extDir, name)
@@ -971,6 +991,7 @@ done
         var stable = 0
         var firstEligibleRound = 0
         for (round in 1..maxRounds) {
+            throwIfStopped()
             val boot = execSafe("getprop sys.boot_completed").trim()
             val uptime = execSafe("cat /proc/uptime").trim().split(" ")
                 .firstOrNull()?.toDoubleOrNull()?.toLong() ?: 0L
@@ -1006,6 +1027,7 @@ done
      *  统一走全量扫描；payload 内部已把实机验证成功的 CPU/delay 组合前置，
      *  既保留完整组合覆盖，又优先复现已知命中点。 */
     fun runExploit(onProgress: (String) -> Unit): Result<Unit> = runCatching {
+        throwIfStopped()
         fun killPwn() {
             exec("pkill -x pwn_stage 2>/dev/null; pkill -x root_payload 2>/dev/null")
         }
@@ -1147,6 +1169,11 @@ done
             var stageAReady = false
             var stageAReadyAt = 0L
             while (System.currentTimeMillis() < deadline) {
+                // 【2026-12-26】手动停止：用户点「停止提权」后立刻 kill 掉 pwn_stage 并抛异常收口。
+                if (stopRequested) {
+                    killPwn()
+                    throw IllegalStateException(STOPPED_REASON)
+                }
                 val terminal = execSafe(
                     "grep -aE 'PWN_SUCCESS|PWN_FAILED|STEP_ALL_FAILED|QUARANTINE|STAGEA_INVALID' $DEV/pwn_auto.log | tail -1"
                 ).trim()

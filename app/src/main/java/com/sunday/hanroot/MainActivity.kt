@@ -110,6 +110,8 @@ class MainActivity : AppCompatActivity() {
     private var managerPopup: PopupWindow? = null
 
     private lateinit var btnStart: Button
+    private lateinit var btnStop: Button
+    private lateinit var tvStopWarn: TextView
     private lateinit var btnFixLsposed: Button
     private lateinit var btnHistoryLog: Button
     private lateinit var btnCopyLog: Button
@@ -242,6 +244,8 @@ class MainActivity : AppCompatActivity() {
         chevronManager = findViewById(R.id.chevronManager)
 
         btnStart = findViewById(R.id.btnStart)
+        btnStop = findViewById(R.id.btnStop)
+        tvStopWarn = findViewById(R.id.tvStopWarn)
         btnFixLsposed = findViewById(R.id.btnFixLsposed)
         btnHistoryLog = findViewById(R.id.btnHistoryLog)
         btnCopyLog = findViewById(R.id.btnCopyLog)
@@ -276,6 +280,14 @@ class MainActivity : AppCompatActivity() {
             if (busy) return@setOnClickListener
             // 点击即弹风险提示，3 秒倒计时后手动确认才继续
             showRiskDialog { checkAndStartFlow() }
+        }
+        // 【2026-12-26】手动停止提权：红色按钮，二次确认后置停止标志，流程轮询杀 pwn_stage 收口。
+        btnStop.setOnClickListener {
+            if (!busy) return@setOnClickListener
+            showConfirmDialog(
+                getString(R.string.stop_confirm_title),
+                getString(R.string.stop_confirm_message)
+            ) { stopFlow() }
         }
         btnFixLsposed.setOnClickListener {
             if (busy || !rootDone) return@setOnClickListener
@@ -1923,7 +1935,24 @@ class MainActivity : AppCompatActivity() {
     }
 
     /** 根据 busy / 失败态 / Shizuku 授权状态统一设置主按钮 */
+    /** 【2026-12-26】停止按钮/警告只在执行中显示，其余状态隐藏 */
+    private fun applyStopButtonState() {
+        val show = busy && !rootDone
+        btnStop.visibility = if (show) View.VISIBLE else View.GONE
+        tvStopWarn.visibility = if (show) View.VISIBLE else View.GONE
+    }
+
+    /** 【2026-12-26】用户主动停止提权：置停止标志 → 轮询循环下一拍 kill pwn_stage 收口。
+     *  停止不是失败：不写 flow_failed 锁，马上可以再点一次。 */
+    private fun stopFlow() {
+        if (!busy) return
+        RootEngine.requestStop()
+        appendLog("收到「停止提权」指令，正在终止 pwn_stage…")
+        toast(getString(R.string.stop_requested))
+    }
+
     private fun applyRootButtonState() {
+        applyStopButtonState()
         if (rootDone) {
             btnStart.apply {
                 isEnabled = false
@@ -2032,6 +2061,7 @@ class MainActivity : AppCompatActivity() {
             appendLog("BLOCKED kernel mismatch, offsets would be invalid")
             return
         }
+        RootEngine.clearStop()
         busy = true
         acquireWakeLock()
         flowFailed = false
@@ -2160,11 +2190,16 @@ class MainActivity : AppCompatActivity() {
                 // 内核状态被污染（15:22 实测：超时结束但全程未 panic）。此时不写失败锁，
                 // 允许用户在同一次开机里直接再点一次；其余失败（panic 中断/Stage B 失效等）
                 // 仍按旧逻辑锁死，必须完整重启才能再试。
+                // 【2026-12-26】手动停止（STOPPED_REASON）同样不写失败锁：用户主动停的不算
+                // 失败，清掉停止标志后可以直接再点一次（不清会被下一轮 runExploit 开头的
+                // throwIfStopped 立刻打断）。
+                val stopOnly = reason.contains(RootEngine.STOPPED_REASON)
                 val timeoutOnly = reason.contains("提权超时")
-                flowFailed = !timeoutOnly
+                flowFailed = !timeoutOnly && !stopOnly
+                if (stopOnly) RootEngine.clearStop()
                 // 【2026-12-20】失败锁按 boot_id 持久化：同一次开机内失败过就锁死，
                 // 退出应用重开也绕不过去；完整重启（boot_id 变）才自动解锁。
-                if (timeoutOnly) {
+                if (timeoutOnly || stopOnly) {
                     prefs.edit().putBoolean("flow_failed", false).apply()
                 } else {
                     prefs.edit()
@@ -2174,7 +2209,9 @@ class MainActivity : AppCompatActivity() {
                 }
                 failReason = reason
                 appendLog("FAILED at step $step/7: $reason")
-                if (timeoutOnly) {
+                if (stopOnly) {
+                    appendLog("已停止（pwn_stage 已终止）；可直接再点「获取临时 ROOT」重试。")
+                } else if (timeoutOnly) {
                     appendLog("纯超时（未硬重启、内核状态未被污染），可直接再点「获取临时 ROOT」重试。")
                 } else {
                     appendLog("竞态失败属正常，重启后再试；若持续第三步失败，请附日志反馈。")
@@ -2194,6 +2231,7 @@ class MainActivity : AppCompatActivity() {
                     // 让按钮保持可点，用户可直接再点一次重试。
                     if (flowFailed || failReason?.contains("提权超时") == true) setFlowFailed()
                     else if (rootDone) showRootedState()
+                    applyStopButtonState()
                     applyRootButtonState()
                     resumeAnimations()
                 }

@@ -50,6 +50,13 @@ jobs:
           print(open(p, encoding='utf-8').read())
           PY2
 
+      - name: Rebuild pwn_stage_240cf exploit binary (crash-combo memory)
+        run: |
+          NDK=/usr/local/lib/android/sdk/ndk/28.2.13676358
+          CC="$NDK/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android29-clang"
+          (cd exploit-src && "$CC" -static -O2 -pthread -I . -o ../app/src/main/assets/bin/pwn_stage_240cf pwn_stage_240cf.c)
+          ls -la app/src/main/assets/bin/pwn_stage_240cf
+
       - name: Make gradlew executable
         run: chmod +x gradlew
 

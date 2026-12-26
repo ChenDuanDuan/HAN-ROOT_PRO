@@ -239,6 +239,33 @@
                     android:layout_width="match_parent"
                     android:layout_height="52dp" />
 
+                <!-- 【2026-12-26】停止提权：红色按钮，仅执行中可点；下方红色警告说明崩溃风险 -->
+                <Button
+                    android:id="@+id/btnStop"
+                    android:text="@string/btn_stop"
+                    android:textColor="@color/primary_text"
+                    android:textSize="15sp"
+                    android:textStyle="bold"
+                    android:background="@drawable/bg_btn_danger"
+                    app:backgroundTint="@null"
+                    android:stateListAnimator="@null"
+                    android:visibility="gone"
+                    android:layout_marginTop="10dp"
+                    android:layout_width="match_parent"
+                    android:layout_height="52dp" />
+
+                <TextView
+                    android:id="@+id/tvStopWarn"
+                    android:text="@string/stop_warning"
+                    android:textSize="11sp"
+                    android:textColor="@color/fail"
+                    android:gravity="center"
+                    android:lineSpacingExtra="2dp"
+                    android:visibility="gone"
+                    android:layout_marginTop="6dp"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content" />
+
             </LinearLayout>
 
             <!-- ============ 页面2：执行（仅日志） ============ -->

@@ -39,6 +39,11 @@
     <string name="btn_running">执行中…</string>
     <string name="btn_rooted">已 Root</string>
     <string name="btn_fix_lsposed">修复 LSPosed</string>
+    <string name="btn_stop">停止提权</string>
+    <string name="stop_requested">正在停止提权…</string>
+    <string name="stop_warning">⚠ 提权进行中不要强行停止：中断竞态可能造成内核崩溃重启。\n建议等待本轮跑完；确认要停再点红色按钮。</string>
+    <string name="stop_confirm_title">停止提权？</string>
+    <string name="stop_confirm_message">强行停止可能留下未清理的内核对象，导致手机异常重启。确定要停止吗？</string>
     <string name="lsposed_need_root">请先获取临时 Root</string>
     <string name="root_auth_needed_title">需要 HAN Root 授权</string>
     <string name="root_auth_needed_message">请在 KernelSU / SukiSU 管理器中给 HAN Root（本应用）授权 Root，然后返回重试。无需给 Shell 授权，修复 LSP、软重启会直接使用 HAN Root 的 su 权限。</string>
