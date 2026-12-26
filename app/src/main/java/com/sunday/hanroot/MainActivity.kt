@@ -453,25 +453,29 @@ class MainActivity : AppCompatActivity() {
             }
         }, 600)
 
-        // 【X60GT 专业版】启动声明弹窗：每次启动提示，可勾选「不再提示」
+        // 【HAN-ROOT_PRO】启动声明弹窗：每次启动提示，可勾选「不再提示」
         navContainer.postDelayed({
             if (isFinishing || isDestroyed) return@postDelayed
-            if (!prefs.getBoolean("x60gt_notice_shown", false)) showX60gtProDialog()
+            if (!prefs.getBoolean("pro_notice_shown", false)) showProDialog()
         }, 1200)
     }
 
-    /** X60GT 专业版启动声明弹窗：非官方修改版说明 + 风险自负提示。 */
-    private fun showX60gtProDialog() {
+    /** HAN-ROOT_PRO 启动声明弹窗：非官方修改版说明 + 风险自负提示。 */
+    private fun showProDialog() {
         if (isFinishing || isDestroyed) return
-        val view = layoutInflater.inflate(R.layout.dialog_x60gt_pro, null, false)
+        val view = layoutInflater.inflate(R.layout.dialog_pro_notice, null, false)
         val dialog = Dialog(this)
         dialog.setContentView(view)
         dialog.window?.setBackgroundDrawableResource(android.R.color.transparent)
         dialog.window?.setDimAmount(0.65f)
         dialog.setCanceledOnTouchOutside(false)
-        view.findViewById<Button>(R.id.x60gtBtnOk).setOnClickListener { dialog.dismiss() }
-        view.findViewById<Button>(R.id.x60gtBtnNoMore).setOnClickListener {
-            prefs.edit().putBoolean("x60gt_notice_shown", true).apply()
+        // 旧版（X60GT 专业版）已勾选「不再提示」的用户迁移到新 key，避免重复弹窗
+        if (prefs.getBoolean("x60gt_notice_shown", false)) {
+            prefs.edit().putBoolean("pro_notice_shown", true).remove("x60gt_notice_shown").apply()
+        }
+        view.findViewById<Button>(R.id.proBtnOk).setOnClickListener { dialog.dismiss() }
+        view.findViewById<Button>(R.id.proBtnNoMore).setOnClickListener {
+            prefs.edit().putBoolean("pro_notice_shown", true).apply()
             dialog.dismiss()
         }
         dialog.show()
@@ -2209,7 +2213,7 @@ class MainActivity : AppCompatActivity() {
                 }
             } catch (e: Throwable) {
                 val reason = e.message?.takeIf { it.isNotBlank() } ?: "竞态未命中，请重启后再试"
-                // 【2026-12-26 AGI-AN00（X60 GT）】纯超时（第 3 步跑满预算、无硬重启）不代表
+                // 【2026-12-26】纯超时（第 3 步跑满预算、无硬重启）不代表
                 // 内核状态被污染（15:22 实测：超时结束但全程未 panic）。此时不写失败锁，
                 // 允许用户在同一次开机里直接再点一次；其余失败（panic 中断/Stage B 失效等）
                 // 仍按旧逻辑锁死，必须完整重启才能再试。
