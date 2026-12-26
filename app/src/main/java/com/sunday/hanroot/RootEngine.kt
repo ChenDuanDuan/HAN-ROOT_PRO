@@ -1326,7 +1326,9 @@ done
         // 已走立即 killPwn()，'0x4242...' 全 'B' 哨兵不再拖成 4/8 分钟超时。
         val extraTimeout = slowSoc || deviceInfo().kernel.contains("gd1cdcc28f0f7") ||
             alt839Kernel || agi240Kernel
-        val exploitTimeoutMs = if (extraTimeout) 5 * 60 * 1000L else 4 * 60 * 1000L
+        // 【2026-12-26 AGI-AN00（X60 GT）】5 分钟超时在 X60 GT 上 15:22 实测跑完 3190 次
+        // 竞态、门限命中 225 次仍未命中 Stage A；放宽到 8 分钟给满 5.10.252 更长的命中窗口。
+        val exploitTimeoutMs = if (extraTimeout) 8 * 60 * 1000L else 4 * 60 * 1000L
         when {
             lgeKernel -> runStage(
                 lgeScanEnv(0),

@@ -2155,17 +2155,30 @@ class MainActivity : AppCompatActivity() {
                     }
                 }
             } catch (e: Throwable) {
-                flowFailed = true
+                val reason = e.message?.takeIf { it.isNotBlank() } ?: "竞态未命中，请重启后再试"
+                // 【2026-12-26 AGI-AN00（X60 GT）】纯超时（第 3 步跑满预算、无硬重启）不代表
+                // 内核状态被污染（15:22 实测：超时结束但全程未 panic）。此时不写失败锁，
+                // 允许用户在同一次开机里直接再点一次；其余失败（panic 中断/Stage B 失效等）
+                // 仍按旧逻辑锁死，必须完整重启才能再试。
+                val timeoutOnly = reason.contains("提权超时")
+                flowFailed = !timeoutOnly
                 // 【2026-12-20】失败锁按 boot_id 持久化：同一次开机内失败过就锁死，
                 // 退出应用重开也绕不过去；完整重启（boot_id 变）才自动解锁。
-                prefs.edit()
-                    .putBoolean("flow_failed", true)
-                    .putString("flow_failed_boot", RootEngine.bootId())
-                    .apply()
-                val reason = e.message?.takeIf { it.isNotBlank() } ?: "竞态未命中，请重启后再试"
+                if (timeoutOnly) {
+                    prefs.edit().putBoolean("flow_failed", false).apply()
+                } else {
+                    prefs.edit()
+                        .putBoolean("flow_failed", true)
+                        .putString("flow_failed_boot", RootEngine.bootId())
+                        .apply()
+                }
                 failReason = reason
                 appendLog("FAILED at step $step/7: $reason")
-                appendLog("竞态失败属正常，重启后再试；若持续第三步失败，请附日志反馈。")
+                if (timeoutOnly) {
+                    appendLog("纯超时（未硬重启、内核状态未被污染），可直接再点「获取临时 ROOT」重试。")
+                } else {
+                    appendLog("竞态失败属正常，重启后再试；若持续第三步失败，请附日志反馈。")
+                }
                 // 失败后若 14444 仍有 root shell，说明是此前成功留下的残留，
                 // 避免用户把日志末尾的 uid=0(root) 误认为本次提权成功。
                 if (runCatching { RootEngine.isRooted() }.getOrDefault(false)) {
@@ -2177,7 +2190,9 @@ class MainActivity : AppCompatActivity() {
                 busy = false
                 releaseWakeLock()
                 runOnUiThread {
-                    if (flowFailed) setFlowFailed()
+                    // 纯超时也显示失败样式（进度卡片 + 失败提示），但 flowFailed=false
+                    // 让按钮保持可点，用户可直接再点一次重试。
+                    if (flowFailed || failReason?.contains("提权超时") == true) setFlowFailed()
                     else if (rootDone) showRootedState()
                     applyRootButtonState()
                     resumeAnimations()
