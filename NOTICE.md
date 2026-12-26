@@ -22,6 +22,6 @@
 
 ## 本仓库的修改说明
 
-本仓库是 HAN Root 的**非官方修改版**（面向荣耀 X60 GT / AGI-AN00 自用构建），与上游作者无关联。
+本仓库是 HAN Root 的**非官方修改版**（自用构建），与上游作者无关联。
 依据 Apache License 2.0 第 4(b) 条，修改内容列于 [MODIFICATIONS.md](MODIFICATIONS.md)。
 上游的版权与许可声明保持不变。
