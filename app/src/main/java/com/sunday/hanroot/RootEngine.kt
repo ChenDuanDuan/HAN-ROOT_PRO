@@ -1289,7 +1289,7 @@ done
                 }
                 // Stage A 已就绪时放宽到 60 秒：这段在准备 Stage B 的 holder / aux，
                 // 不打印进度行，20 秒误杀会丢掉整条链最难的成果。
-                val effectiveStallMs = if (stageAReady) 60_000L else stallLimitMs
+                val effectiveStallMs = if (stageAReady) 120_000L else stallLimitMs
                 // 停滞条件二选一：
                 // (a) 曾读到进度，但 latest 长时间不变（含 latest 空读→计时继续，不再被绕过）；
                 // (b) 始终没读到任何进度行（grep 持续失败），启动 30s 后也要诊断终止，
