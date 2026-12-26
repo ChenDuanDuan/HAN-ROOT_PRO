@@ -17,7 +17,7 @@ android {
         applicationId "com.sunday.hanroot"
         minSdk 26
         targetSdk 35
-        // 1.0.8：X60GT 专业版（A1 崩溃组合剔除 / B1 cap_eff 修复 / B2 Stage B 预算 / 启动声明弹窗）
+        // 1.0.8：HAN-ROOT_PRO（A1 崩溃组合剔除 / B1 cap_eff 修复 / B2 Stage B 预算 / 启动声明弹窗）
         versionCode 9
         versionName "1.0.8"
     }
