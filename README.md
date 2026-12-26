@@ -1,4 +1,4 @@
-> **非官方修改版** · 本仓库是 [Origins-Eternity/HAN-Root](https://github.com/Origins-Eternity/HAN-Root) 的衍生构建（面向荣耀 X60 GT / AGI-AN00），遵循 Apache License 2.0。修改内容见 [MODIFICATIONS.md](MODIFICATIONS.md)，与上游作者无关联。
+> **非官方修改版** · 本仓库是 [Origins-Eternity/HAN-Root](https://github.com/Origins-Eternity/HAN-Root) 的衍生构建，遵循 Apache License 2.0。修改内容见 [MODIFICATIONS.md](MODIFICATIONS.md)，与上游作者无关联。
 
 # HAN Root
 
