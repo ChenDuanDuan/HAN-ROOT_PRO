@@ -17,18 +17,22 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Setup Android SDK
-        uses: android-actions/setup-android@v3
-
-      - name: Accept licenses & install platforms
+      - name: Install Android SDK packages
         run: |
-          yes | sdkmanager --licenses || true
+          SDK=/usr/local/lib/android/sdk
+          export ANDROID_HOME=$SDK
+          export ANDROID_SDK_ROOT=$SDK
+          export PATH=$SDK/cmdline-tools/latest/bin:$PATH
+          yes | sdkmanager --licenses > /dev/null || true
           sdkmanager "platforms;android-35" "build-tools;35.0.0" "platform-tools" "ndk;28.2.13676358"
 
       - name: Make gradlew executable
         run: chmod +x gradlew
 
       - name: Build debug APK (pass 1 - get final classes.dex)
+        env:
+          ANDROID_HOME: /usr/local/lib/android/sdk
+          ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
         run: ./gradlew assembleDebug --no-daemon --stacktrace
 
       - name: Backfill native gate hashes from classes.dex
@@ -53,14 +57,17 @@ jobs:
 
       - name: Rebuild libnativegate.so with real hashes
         run: |
-          NDK="${ANDROID_HOME}/ndk/28.2.13676358"
-          CC="${NDK}/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android26-clang++"
+          NDK=/usr/local/lib/android/sdk/ndk/28.2.13676358
+          CC="$NDK/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android26-clang++"
           "$CC" -shared -fPIC -O2 -std=c++11 -static-libstdc++ \
             -o app/src/main/jniLibs/arm64-v8a/libnativegate.so \
             app/src/main/cpp/native_gate.cpp -lz
           file app/src/main/jniLibs/arm64-v8a/libnativegate.so
 
       - name: Build debug APK (pass 2 - repackage with rebuilt .so)
+        env:
+          ANDROID_HOME: /usr/local/lib/android/sdk
+          ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
         run: ./gradlew assembleDebug --no-daemon --stacktrace
 
       - name: Verify final DEX hash matches gate header
