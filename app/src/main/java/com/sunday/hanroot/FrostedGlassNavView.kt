@@ -43,7 +43,7 @@ class FrostedGlassNavView @JvmOverloads constructor(
 
     /** 承载模糊快照的 ImageView（铺满整个容器） */
     private val backdropView: ImageView = ImageView(context).apply {
-        scaleType = ImageView.ScaleType.MATRIX
+        scaleType = ImageView.ScaleType.FIT_XY
         setWillNotDraw(false)
         // 圆角裁剪
         clipToOutline = true
@@ -52,7 +52,7 @@ class FrostedGlassNavView @JvmOverloads constructor(
                 outline.setRoundRect(0, 0, view.width, view.height, view.height / 2f)
             }
         }
-        alpha = 1f
+        alpha = 0.9f
     }
 
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
@@ -74,7 +74,22 @@ class FrostedGlassNavView @JvmOverloads constructor(
     /** 指定“要透出来”的背景内容视图（页面根容器，不含本导航条）。 */
     fun setBackdropSource(source: View?) {
         backdropSource = source
+        // 立刻试一次；此刻布局大概率未完成（宽高为 0），再延时补一次
         refreshBackdrop(force = true)
+        post {
+            refreshBackdrop(force = true)
+            postDelayed({ refreshBackdrop(force = true) }, 200L)
+        }
+    }
+
+    override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
+        super.onSizeChanged(w, h, oldw, oldh)
+        refreshBackdrop(force = true)
+    }
+
+    override fun onAttachedToWindow() {
+        super.onAttachedToWindow()
+        post { refreshBackdrop(force = true) }
     }
 
     /** 刷新背景快照；页面滚动 / 换页 / 刷新数据后调用。80ms 节流。 */
@@ -84,25 +99,33 @@ class FrostedGlassNavView @JvmOverloads constructor(
         if (!force && now - lastRefreshAt < 80L) return
         lastRefreshAt = now
 
-        val w = src.width
-        val h = src.height
-        if (w <= 0 || h <= 0) return
+        val cw = width
+        val ch = height
+        if (cw <= 0 || ch <= 0) return
+        if (src.width <= 0 || src.height <= 0) return
 
-        val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+        // 截取「本容器在屏幕上覆盖的那一块」= 容器左上角相对 src 的偏移
+        val locMe = IntArray(2)
+        val locSrc = IntArray(2)
+        getLocationInWindow(locMe)
+        src.getLocationInWindow(locSrc)
+        val dx = locMe[0] - locSrc[0]
+        val dy = locMe[1] - locSrc[1]
+
+        val bmp = Bitmap.createBitmap(cw, ch, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bmp)
+        canvas.translate(-dx.toFloat(), -dy.toFloat())
         src.draw(canvas)
 
         snapshot?.let { old ->
             if (old !== bmp && !old.isRecycled) old.recycle()
         }
         snapshot = bmp
+        backdropView.scaleType = ImageView.ScaleType.FIT_XY
         backdropView.setImageBitmap(bmp)
 
-        // 快照是【整页】坐标系，本容器只截取自己覆盖的那一块 → 用 Matrix 平移
-        backdropView.post { syncCropMatrix() }
-
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            val r = 16f * density
+            val r = 14f * density
             backdropView.setRenderEffect(RenderEffect.createBlurEffect(r, r, Shader.TileMode.CLAMP))
         } else {
             // 低版本：无 GPU 模糊，靠半透明 + 渐变表现玻璃
@@ -110,30 +133,13 @@ class FrostedGlassNavView @JvmOverloads constructor(
         }
     }
 
-    /** 让整页快照对齐到本容器的屏幕位置：把容器在窗口里的坐标换算成背景源坐标系 */
-    private fun syncCropMatrix() {
-        val bmp = snapshot ?: return
-        val src = backdropSource ?: return
-        val locMe = IntArray(2)
-        val locSrc = IntArray(2)
-        getLocationInWindow(locMe)
-        src.getLocationInWindow(locSrc)
-        val dx = (locMe[0] - locSrc[0]).toFloat()
-        val dy = (locMe[1] - locSrc[1]).toFloat()
-        // 快照尺寸可能和源视图尺寸一致；若不一致按缩放比例补齐
-        val sx = src.width.toFloat() / bmp.width.toFloat()
-        val sy = src.height.toFloat() / bmp.height.toFloat()
-        val m = android.graphics.Matrix()
-        m.postScale(sx, sy)
-        m.postTranslate(-dx, -dy)
-        backdropView.scaleType = ImageView.ScaleType.MATRIX
-        backdropView.imageMatrix = m
-    }
-
     override fun dispatchDraw(canvas: Canvas) {
         val w = width.toFloat()
         val h = height.toFloat()
         if (w <= 0f || h <= 0f) { super.dispatchDraw(canvas); return }
+
+        // 兜底：快照还没有（视图树刚布局完）→ 下一帧补一次
+        if (snapshot == null) post { refreshBackdrop(force = true) }
 
         // 1) 玻璃底（半透明）—— 在模糊层之下
         paint.style = Paint.Style.FILL
@@ -143,11 +149,11 @@ class FrostedGlassNavView @JvmOverloads constructor(
         // 2) 子 View（blur 层）绘制
         super.dispatchDraw(canvas)
 
-        // 3) 顶部高光渐变（叠在模糊层上）
-        val highlightTop = Color.argb(110, 255, 255, 255)
+        // 3) 顶部高光渐变（叠在模糊层上）—— 液态玻璃的「反光面」
+        val highlightTop = Color.argb(150, 255, 255, 255)
         val highlightBottom = Color.TRANSPARENT
         val shader = LinearGradient(
-            0f, 0f, 0f, h * 0.55f,
+            0f, 0f, 0f, h * 0.52f,
             intArrayOf(highlightTop, highlightBottom),
             null, Shader.TileMode.CLAMP
         )
@@ -159,9 +165,22 @@ class FrostedGlassNavView @JvmOverloads constructor(
         canvas.restore()
         paint.shader = null
 
-        // 细描边
+        // 4) 左下角柔光（模拟玻璃底部的折射亮边）
+        val lowShader = LinearGradient(
+            0f, h * 0.72f, 0f, h,
+            intArrayOf(Color.TRANSPARENT, Color.argb(46, 255, 255, 255)),
+            null, Shader.TileMode.CLAMP
+        )
+        paint.shader = lowShader
+        canvas.save()
+        canvas.clipPath(path)
+        canvas.drawRect(0f, 0f, w, h, paint)
+        canvas.restore()
+        paint.shader = null
+
+        // 5) 细描边（外沿高光）
         paint.style = Paint.Style.STROKE
-        paint.strokeWidth = 1f * density
+        paint.strokeWidth = 1.2f * density
         paint.color = context.getColor(R.color.glass_tint_stroke)
         canvas.drawRoundRect(0.5f * density, 0.5f * density, w - 0.5f * density, h - 0.5f * density, h / 2f, h / 2f, paint)
         paint.style = Paint.Style.FILL
