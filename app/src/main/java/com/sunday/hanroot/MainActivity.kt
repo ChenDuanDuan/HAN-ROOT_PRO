@@ -452,6 +452,29 @@ class MainActivity : AppCompatActivity() {
                 ) { runOnUiThread { if (!isFinishing && !isDestroyed) showFreeNoticeDialog() } }
             }
         }, 600)
+
+        // 【X60GT 专业版】启动声明弹窗：每次启动提示，可勾选「不再提示」
+        navContainer.postDelayed({
+            if (isFinishing || isDestroyed) return@postDelayed
+            if (!prefs.getBoolean("x60gt_notice_shown", false)) showX60gtProDialog()
+        }, 1200)
+    }
+
+    /** X60GT 专业版启动声明弹窗：非官方修改版说明 + 风险自负提示。 */
+    private fun showX60gtProDialog() {
+        if (isFinishing || isDestroyed) return
+        val view = layoutInflater.inflate(R.layout.dialog_x60gt_pro, null, false)
+        val dialog = Dialog(this)
+        dialog.setContentView(view)
+        dialog.window?.setBackgroundDrawableResource(android.R.color.transparent)
+        dialog.window?.setDimAmount(0.65f)
+        dialog.setCanceledOnTouchOutside(false)
+        view.findViewById<Button>(R.id.x60gtBtnOk).setOnClickListener { dialog.dismiss() }
+        view.findViewById<Button>(R.id.x60gtBtnNoMore).setOnClickListener {
+            prefs.edit().putBoolean("x60gt_notice_shown", true).apply()
+            dialog.dismiss()
+        }
+        dialog.show()
     }
 
     /** 免费/反倒卖声明弹窗：两个按钮都确认并写入标记，避免重复打扰。 */

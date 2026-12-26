@@ -1369,8 +1369,8 @@ done
             )
             agi240Kernel -> runStage(
                 agi240ScanEnv(0),
-                "启动 pwn_stage（X60 GT 全量扫描 + Stage B 表头重扫/独立 4 分钟预算）…",
-                exploitTimeoutMs, 25_000L, fatalOnMiss = true, stageBBudgetMs = 240_000L
+                "启动 pwn_stage（X60 GT 全量扫描 + Stage B 表头重扫/独立 5 分钟预算）…",
+                exploitTimeoutMs, 25_000L, fatalOnMiss = true, stageBBudgetMs = 300_000L
             )
             else -> runStage(
                 "env REBIRTH_SCAN=1 REBIRTH_TIMING=1$gfddTune ",

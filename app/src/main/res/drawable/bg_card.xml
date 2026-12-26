@@ -1,17 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
-    <!-- 卡片主体：圆角矩形 + 描边 -->
+    <!-- 卡片主体：圆角矩形 + 细描边（科技感：叠层高光 + 底部微阴影） -->
     <item>
         <shape android:shape="rectangle">
             <solid android:color="@color/card_bg" />
-            <corners android:radius="18dp" />
+            <corners android:radius="20dp" />
             <stroke android:width="1dp" android:color="@color/card_stroke" />
         </shape>
     </item>
-    <!-- 顶部微弱高光（玻璃拟态） -->
+    <!-- 顶部柔和高光（玻璃拟态，向下渐隐） -->
     <item>
         <shape android:shape="rectangle">
-            <corners android:radius="18dp" />
+            <corners android:radius="20dp" />
             <gradient
                 android:angle="270"
                 android:startColor="@color/card_glow"
