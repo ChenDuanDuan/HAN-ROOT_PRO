@@ -22,8 +22,8 @@
             android:layout_height="22dp" />
 
         <TextView
-            android:id="@+id/x60gtDialogTitle"
-            android:text="@string/x60gt_dialog_title"
+            android:id="@+id/proDialogTitle"
+            android:text="@string/pro_dialog_title"
             android:textSize="17sp"
             android:textStyle="bold"
             android:textColor="@color/text_primary"
@@ -33,8 +33,8 @@
     </LinearLayout>
 
     <TextView
-        android:id="@+id/x60gtDialogSubtitle"
-        android:text="@string/x60gt_dialog_subtitle"
+        android:id="@+id/proDialogSubtitle"
+        android:text="@string/pro_dialog_subtitle"
         android:textSize="12sp"
         android:textColor="@color/primary"
         android:layout_marginTop="6dp"
@@ -50,8 +50,8 @@
         android:maxHeight="320dp">
 
         <TextView
-            android:id="@+id/x60gtDialogMessage"
-            android:text="@string/x60gt_dialog_content"
+            android:id="@+id/proDialogMessage"
+            android:text="@string/pro_dialog_content"
             android:textSize="12.5sp"
             android:textColor="@color/text_secondary"
             android:lineSpacingExtra="4dp"
@@ -66,8 +66,8 @@
         android:layout_height="wrap_content">
 
         <Button
-            android:id="@+id/x60gtBtnNoMore"
-            android:text="@string/x60gt_dialog_no_more"
+            android:id="@+id/proBtnNoMore"
+            android:text="@string/pro_dialog_no_more"
             android:textColor="@color/text_secondary"
             android:textSize="13sp"
             android:background="@drawable/bg_btn_secondary"
@@ -78,8 +78,8 @@
             android:layout_height="42dp" />
 
         <Button
-            android:id="@+id/x60gtBtnOk"
-            android:text="@string/x60gt_dialog_ok"
+            android:id="@+id/proBtnOk"
+            android:text="@string/pro_dialog_ok"
             android:textColor="@color/primary_text"
             android:textSize="14sp"
             android:textStyle="bold"
